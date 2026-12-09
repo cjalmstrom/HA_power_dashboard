@@ -1,5 +1,5 @@
 /**
- * Power Sankey Card for Home Assistant
+ * HA Power Energy Flow card for Home Assistant
  *
  * A compact sankey card showing energy (kWh) or power (W/kW) flows, based on
  * the configuration of the Home Assistant energy dashboard.
@@ -8,11 +8,11 @@
  * No build step, no external dependencies.
  */
 
-const CARD_VERSION = "0.1.0";
-const CARD_TAG = "power-sankey-card";
+const CARD_VERSION = "0.2.0";
+const CARD_TAG = "ha-power-energy-flow";
 
 console.info(
-  `%c POWER-SANKEY-CARD %c v${CARD_VERSION} `,
+  `%c HA-POWER-ENERGY-FLOW %c v${CARD_VERSION} `,
   "color:#fff;background:#488fc2;font-weight:700",
   "color:#488fc2;background:#fff;font-weight:700"
 );
@@ -72,63 +72,10 @@ const STRINGS = {
     f_layout: "Layout",
     f_power_sources: "Power sensors (power mode)",
   },
-  sv: {
-    grid: "Elnät",
-    solar: "Sol",
-    battery: "Batteri",
-    export: "Export till nät",
-    battery_charge: "Batteriladdning",
-    untracked: "Ej mätt",
-    other: "Övrigt",
-    total: "Totalt",
-    loading: "Laddar…",
-    no_data: "Ingen data för vald period",
-    no_energy_prefs: "Energipanelen är inte konfigurerad i Home Assistant.",
-    error: "Fel",
-    title_energy: "Energiförbrukning",
-    title_power: "Effektflöde",
-    f_title: "Titel",
-    f_icon: "Ikon",
-    f_mode: "Läge",
-    f_mode_energy: "Energi (kWh)",
-    f_mode_power: "Effekt (W / kW)",
-    f_period: "Period (energiläge)",
-    f_period_today: "Idag",
-    f_period_yesterday: "Igår",
-    f_period_this_week: "Denna vecka",
-    f_period_this_month: "Denna månad",
-    f_period_this_year: "Detta år",
-    f_period_energy_dashboard: "Följ energipanelens datumväljare",
-    f_unit: "Effektenhet",
-    f_unit_auto: "Automatisk",
-    f_decimals: "Decimaler (tomt = automatiskt)",
-    f_min_value: "Slå ihop poster mindre än (W eller kWh) till 'Övrigt'",
-    f_max_devices: "Max antal enheter (0 = alla)",
-    f_show_untracked: "Visa ej mätt förbrukning",
-    f_show_nested: "Visa underenheter (ingår i annan enhet)",
-    f_wrap_names: "Radbryt långa namn på två rader",
-    f_flow_width: "Bredd på flödesytan (px)",
-    f_label_width: "Fast bredd på högra etiketter (px, tomt = automatiskt)",
-    f_left_label_width: "Bredd på vänstra etiketter (px)",
-    f_refresh_interval: "Uppdateringsintervall i energiläge (s)",
-    f_grid_power_entity: "Effektsensor elnät (åsidosätt)",
-    f_solar_power_entity: "Effektsensor sol (åsidosätt)",
-    f_battery_power_entity: "Effektsensor batteri (åsidosätt)",
-    f_invert_grid: "Invertera elnätets effektsensor",
-    f_invert_battery: "Invertera batteriets effektsensor",
-    f_devices: "Enheter (åsidosätt, tomt = från energipanelen)",
-    f_sort: "Sortera enheter efter storlek",
-    f_layout: "Layout",
-    f_power_sources: "Effektsensorer (effektläge)",
-  },
 };
 
-function lang(hass) {
-  const l = (hass && (hass.locale?.language || hass.language)) || "en";
-  return l.toLowerCase().startsWith("sv") ? "sv" : "en";
-}
 function t(hass, key) {
-  return STRINGS[lang(hass)][key] ?? STRINGS.en[key] ?? key;
+  return STRINGS.en[key] ?? key;
 }
 
 // ---------------------------------------------------------------------------
@@ -244,7 +191,7 @@ function periodRange(period) {
 // Card
 // ---------------------------------------------------------------------------
 
-class PowerSankeyCard extends HTMLElement {
+class HaPowerEnergyFlowCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
@@ -1185,17 +1132,17 @@ const STYLE = `
 `;
 
 if (!customElements.get(CARD_TAG)) {
-  customElements.define(CARD_TAG, PowerSankeyCard);
+  customElements.define(CARD_TAG, HaPowerEnergyFlowCard);
 }
 
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === CARD_TAG)) {
   window.customCards.push({
     type: CARD_TAG,
-    name: "Power Sankey Card",
+    name: "HA Power Energy Flow",
     description:
       "Compact sankey diagram of energy (kWh) or power (W/kW) based on the Home Assistant energy dashboard.",
     preview: false,
-    documentationURL: "https://github.com/cjalmstrom/HA_power_dashboard",
+    documentationURL: "https://github.com/cjalmstrom/HA_power_energy_flow",
   });
 }

@@ -1,6 +1,6 @@
 {
-  "name": "Power Sankey Card",
-  "filename": "power-sankey-card.js",
+  "name": "HA Power Energy Flow",
+  "filename": "ha-power-energy-flow.js",
   "render_readme": true,
   "homeassistant": "2024.8.0"
 }

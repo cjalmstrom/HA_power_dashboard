@@ -1,101 +1,101 @@
-# Power Sankey Card
+# HA Power Energy Flow
 
-Ett kompakt sankey-kort för Home Assistant som visar **energi (kWh)** eller **effekt (W/kW)**.
-Kortet läser källor (elnät, sol, batteri) och enheter direkt från Home Assistants **energipanel**,
-så normalt behövs ingen konfiguration.
+A compact sankey card for Home Assistant that shows **energy (kWh)** or **power (W/kW)** flows.
+Sources (grid, solar, battery) and devices are read directly from the Home Assistant **energy dashboard**,
+so normally no configuration is needed.
 
-Kortet är inspirerat av [davet2001/energy-sankey](https://github.com/davet2001/energy-sankey) men är omskrivet från grunden:
+Inspired by [davet2001/energy-sankey](https://github.com/davet2001/energy-sankey), but rewritten from scratch:
 
-- **Smalare flödesyta** så att namnen får plats. Bredden går att ställa in (`flow_width`).
-- Långa namn **kortas med "…"** (fullständigt namn visas när du håller musen över) eller **radbryts** (`wrap_names`).
-- **Ett kort, två lägen**: `mode: energy` (kWh) eller `mode: power` (W/kW).
-- Små poster kan slås ihop till "Övrigt", och ej mätt förbrukning visas som "Ej mätt".
-- Klicka på en etikett för att öppna sensorn.
-- Ren JavaScript utan byggsteg: filen `dist/power-sankey-card.js` är hela kortet.
+- **Narrow flow area** so the names fit. The width is configurable (`flow_width`).
+- Long names are **ellipsized** (the full name shows on hover) or **wrapped** over two lines (`wrap_names`).
+- **One card, two modes**: `mode: energy` (kWh) or `mode: power` (W/kW).
+- Small items can be grouped into "Other", and consumption no device measures is shown as "Untracked".
+- Click a label to open the sensor's more-info dialog.
+- Plain JavaScript with no build step: `dist/ha-power-energy-flow.js` is the whole card.
 
-## Installation via HACS (rekommenderas)
+## Installation via HACS (recommended)
 
-1. HACS → menyn uppe till höger (⋮) → **Anpassade arkiv** (Custom repositories).
-2. Arkiv: `https://github.com/cjalmstrom/HA_power_dashboard`, Typ: **Dashboard**.
-3. Sök efter **Power Sankey Card** i HACS och klicka **Ladda ner**.
-4. Ladda om webbläsaren.
+1. HACS → menu in the top right (⋮) → **Custom repositories**.
+2. Repository: `https://github.com/cjalmstrom/HA_power_energy_flow`, Type: **Dashboard**.
+3. Search for **HA Power Energy Flow** in HACS and click **Download**.
+4. Reload the browser.
 
-När en ny version publiceras (som en GitHub-release) visar HACS en uppdatering som du installerar med ett klick.
+When a new version is published (as a GitHub release), HACS shows an update you can install with one click.
 
-### Manuell installation
+### Manual installation
 
-Kopiera `dist/power-sankey-card.js` till `/config/www/` och lägg till den som resurs
-(Inställningar → Kontrollpaneler → ⋮ → Resurser): URL `/local/power-sankey-card.js`, typ *JavaScript-modul*.
+Copy `dist/ha-power-energy-flow.js` to `/config/www/` and add it as a resource
+(Settings → Dashboards → ⋮ → Resources): URL `/local/ha-power-energy-flow.js`, type *JavaScript module*.
 
-## Konfiguration
+## Configuration
 
-Kortet kan ställas in i den visuella redigeraren. Exempel i YAML:
+The card can be configured in the visual editor. YAML examples:
 
 ```yaml
-type: custom:power-sankey-card
-mode: energy        # energy (kWh) eller power (W/kW)
+type: custom:ha-power-energy-flow
+mode: energy        # energy (kWh) or power (W/kW)
 period: today
 ```
 
 ```yaml
-type: custom:power-sankey-card
+type: custom:ha-power-energy-flow
 mode: power
-title: Effektflöde
-unit: auto          # auto, W eller kW
-min_value: 20       # poster under 20 W hamnar i "Övrigt"
+title: Power flow
+unit: auto          # auto, W or kW
+min_value: 20       # items below 20 W are grouped into "Other"
 ```
 
-| Inställning | Standard | Beskrivning |
+| Option | Default | Description |
 |---|---|---|
-| `mode` | `energy` | `energy` (kWh från statistik) eller `power` (aktuella effektsensorer) |
-| `title` | Energiförbrukning / Effektflöde | Rubrik. Sätt `""` för att dölja |
-| `icon` | — | Ikon framför rubriken |
-| `period` | `today` | Energiläge: `today`, `yesterday`, `this_week`, `this_month`, `this_year`, `energy_dashboard` (följer energipanelens datumväljare om den finns på samma vy) |
-| `unit` | `auto` | Effektläge: `auto`, `W` eller `kW` |
-| `decimals` | automatiskt | Antal decimaler |
-| `min_value` | `0` | Enheter under detta värde (W eller kWh) slås ihop till "Övrigt" |
-| `max_devices` | `0` | Max antal enheter som visas (0 = alla). Resten blir "Övrigt" |
-| `show_untracked` | `true` | Visa "Ej mätt" (total förbrukning minus mätta enheter) |
-| `show_nested` | `false` | Visa även enheter som ingår i en annan enhet |
-| `sort` | `true` | Sortera enheter efter storlek |
-| `wrap_names` | `false` | Radbryt långa namn på två rader i stället för att korta dem |
-| `flow_width` | `110` | Max bredd (px) på flödesytan mellan vänster och höger. Mindre värde ger mer plats åt namnen |
-| `label_width` | automatiskt | Fast bredd (px) för högra etiketterna |
-| `left_label_width` | `64` | Bredd (px) för vänstra etiketterna |
-| `bar_height` | automatiskt | Höjd (px) på mittstapeln |
-| `refresh_interval` | `60` | Hur ofta energidata hämtas (sekunder) |
-| `devices` | från energipanelen | Egen lista med enheter, se nedan |
-| `grid_power_entity` | från energipanelen | Effektsensor för elnätet (positiv = köp, negativ = export) |
-| `solar_power_entity` | från energipanelen | Effektsensor för solceller |
-| `battery_power_entity` | från energipanelen | Effektsensor för batteri (positiv = urladdning, negativ = laddning) |
-| `invert_grid` / `invert_battery` | `false` | Vänd tecknet på respektive sensor |
-| `color_grid`, `color_solar`, `color_export`, `color_battery_out`, `color_battery_in` | HA:s energifärger | Egna färger |
+| `mode` | `energy` | `energy` (kWh from statistics) or `power` (current power sensors) |
+| `title` | Energy consumption / Power flow | Card title. Set `""` to hide |
+| `icon` | — | Icon in front of the title |
+| `period` | `today` | Energy mode: `today`, `yesterday`, `this_week`, `this_month`, `this_year`, `energy_dashboard` (follows the energy date picker if one is on the same view) |
+| `unit` | `auto` | Power mode: `auto`, `W` or `kW` |
+| `decimals` | automatic | Number of decimals |
+| `min_value` | `0` | Devices below this value (W or kWh) are grouped into "Other" |
+| `max_devices` | `0` | Max number of devices shown (0 = all). The rest go into "Other" |
+| `show_untracked` | `true` | Show "Untracked" (total consumption minus measured devices) |
+| `show_nested` | `false` | Also show devices that are included in another device |
+| `sort` | `true` | Sort devices by size |
+| `wrap_names` | `false` | Wrap long names over two lines instead of ellipsizing them |
+| `flow_width` | `110` | Max width (px) of the flow area between left and right. A smaller value gives more room for names |
+| `label_width` | automatic | Fixed width (px) of the right-hand labels |
+| `left_label_width` | `64` | Width (px) of the left-hand labels |
+| `bar_height` | automatic | Height (px) of the middle bar |
+| `refresh_interval` | `60` | How often energy data is fetched (seconds) |
+| `devices` | from energy dashboard | Custom list of devices, see below |
+| `grid_power_entity` | from energy dashboard | Grid power sensor (positive = import, negative = export) |
+| `solar_power_entity` | from energy dashboard | Solar power sensor |
+| `battery_power_entity` | from energy dashboard | Battery power sensor (positive = discharging, negative = charging) |
+| `invert_grid` / `invert_battery` | `false` | Flip the sign of the respective sensor |
+| `color_grid`, `color_solar`, `color_export`, `color_battery_out`, `color_battery_in` | HA energy colours | Custom colours |
 
-### Effektläge: varifrån kommer sensorerna?
+### Power mode: where do the sensors come from?
 
-Från och med HA 2025.12 kan man ange effektsensorer i energipanelen, och kortet använder dem.
-För enheter utan effektsensor där letar kortet efter en effektsensor på **samma enhet (device)** som energisensorn.
-Det som inte går att hitta räknas in i "Ej mätt". Saknas en effektsensor för elnätet i energipanelen,
-ange den med `grid_power_entity`.
+Since HA 2025.12 power sensors can be set in the energy dashboard, and the card uses them.
+For devices without a power sensor there, the card looks for a power sensor on the **same device** as the energy sensor.
+Anything it cannot find is counted as "Untracked". If the energy dashboard has no grid power sensor,
+set one with `grid_power_entity`.
 
-### Egen lista med enheter
+### Custom device list
 
 ```yaml
-type: custom:power-sankey-card
+type: custom:ha-power-energy-flow
 mode: power
 grid_power_entity: sensor.grid_power
 devices:
-  - sensor.golvvarme_entre_power
-  - entity: sensor.avfuktare_garage_power
-    name: Avfuktare garage
+  - sensor.floor_heating_hall_power
+  - entity: sensor.dehumidifier_garage_power
+    name: Dehumidifier garage
 ```
 
-## Ny version
+## Releasing a new version
 
-1. Ändra `CARD_VERSION` överst i `dist/power-sankey-card.js`.
-2. Skapa en release på GitHub (Releases → *Draft a new release*) med en ny tagg, t.ex. `v0.2.0`.
-3. HACS visar uppdateringen i Home Assistant.
+1. Update `CARD_VERSION` at the top of `dist/ha-power-energy-flow.js`.
+2. Create a release on GitHub (Releases → *Draft a new release*) with a new tag, e.g. `v0.3.0`.
+3. HACS shows the update in Home Assistant.
 
-## Licens
+## License
 
-Apache-2.0. Inspirerat av [energy-sankey](https://github.com/davet2001/energy-sankey) av Dave Thompson.
+Apache-2.0. Inspired by [energy-sankey](https://github.com/davet2001/energy-sankey) by Dave Thompson.
