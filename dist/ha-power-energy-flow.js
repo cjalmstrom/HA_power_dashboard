@@ -8,7 +8,7 @@
  * No build step, no external dependencies.
  */
 
-const CARD_VERSION = "0.2.0";
+const CARD_VERSION = "0.3.0";
 const CARD_TAG = "ha-power-energy-flow";
 
 console.info(
@@ -54,6 +54,8 @@ const STRINGS = {
     f_unit_auto: "Automatic",
     f_decimals: "Decimals (empty = automatic)",
     f_min_value: "Group items smaller than (W or kWh) into 'Other'",
+    f_hide_below: "Hide items smaller than (W or kWh, e.g. standby)",
+    f_exclude_entities: "Always hide these entities",
     f_max_devices: "Max number of devices (0 = all)",
     f_show_untracked: "Show untracked consumption",
     f_show_nested: "Show sub-devices (included in another device)",
@@ -87,6 +89,7 @@ const DEFAULTS = {
   period: "today",
   unit: "auto",
   min_value: 0,
+  hide_below: 0,
   max_devices: 0,
   show_untracked: true,
   show_nested: false,
@@ -275,6 +278,7 @@ class HaPowerEnergyFlowCard extends HTMLElement {
           name: "",
           schema: [
             { name: "decimals", selector: { number: { min: 0, max: 3, mode: "box" } } },
+            { name: "hide_below", selector: { number: { min: 0, step: "any", mode: "box" } } },
             { name: "min_value", selector: { number: { min: 0, step: "any", mode: "box" } } },
             { name: "max_devices", selector: { number: { min: 0, max: 50, mode: "box" } } },
             {
@@ -317,6 +321,7 @@ class HaPowerEnergyFlowCard extends HTMLElement {
           name: "",
           title: L("f_power_sources"),
           schema: [
+            { name: "exclude_entities", selector: { entity: { multiple: true } } },
             { name: "devices", selector: { entity: { multiple: true } } },
             { name: "grid_power_entity", selector: { entity: { domain: "sensor" } } },
             { name: "solar_power_entity", selector: { entity: { domain: "sensor" } } },
@@ -563,6 +568,7 @@ class HaPowerEnergyFlowCard extends HTMLElement {
           power: isPower ? ent : (typeof d === "object" && d.power_entity) || null,
           name,
           nested: false,
+          hide_below: typeof d === "object" ? d.hide_below : undefined,
         });
       }
     } else {
@@ -797,7 +803,13 @@ class HaPowerEnergyFlowCard extends HTMLElement {
     }
 
     // Devices
+    // Hiding: global threshold (hide_below), per-entity thresholds and an
+    // exclude list. Hidden devices are not drawn and not added to "Other".
+    const hideBelow = Number(c.hide_below) || 0;
+    const thresholds = c.thresholds && typeof c.thresholds === "object" ? c.thresholds : {};
+    const excluded = new Set(Array.isArray(c.exclude_entities) ? c.exclude_entities : []);
     let devices = [];
+    let hiddenSum = 0;
     for (const d of disc.devices) {
       if (d.nested && !c.show_nested) continue;
       let v;
@@ -810,6 +822,18 @@ class HaPowerEnergyFlowCard extends HTMLElement {
         v = this._energyValues ? this._energyValues[ent] ?? 0 : null;
       }
       if (v === null || v === undefined) continue;
+      const ids = [d.energy, d.power, ent].filter(Boolean);
+      if (ids.some((id) => excluded.has(id))) {
+        if (!d.nested) hiddenSum += Math.max(0, v);
+        continue;
+      }
+      let limit = d.hide_below;
+      for (const id of ids) if (limit === undefined && thresholds[id] !== undefined) limit = thresholds[id];
+      if (limit === undefined || limit === null || limit === "") limit = hideBelow;
+      if (Math.max(0, v) < Number(limit) || (Number(limit) > 0 && v <= 0)) {
+        if (!d.nested) hiddenSum += Math.max(0, v);
+        continue;
+      }
       devices.push({
         key: "dev:" + (ent || d.name),
         label: d.name || this._nameFor(d.energy || ent),
@@ -819,7 +843,7 @@ class HaPowerEnergyFlowCard extends HTMLElement {
       });
     }
 
-    const trackedSum = devices.filter((d) => !d.nested).reduce((a, d) => a + d.value, 0);
+    const trackedSum = devices.filter((d) => !d.nested).reduce((a, d) => a + d.value, 0) + hiddenSum;
     let consumption = gridIn + solar + batOut - gridOut - batIn;
     if (!haveSources) consumption = trackedSum;
     if (consumption < 0) consumption = 0;
@@ -863,13 +887,14 @@ class HaPowerEnergyFlowCard extends HTMLElement {
     }
 
     for (const d of devices) outputs.push({ ...d, color: mix });
-    if (other > 0) outputs.push({ key: "other", label: t(hass, "other"), value: other, color: mix, entity: null });
+    const showOut = (v) => v > 0 && v >= hideBelow;
+    if (showOut(other)) outputs.push({ key: "other", label: t(hass, "other"), value: other, color: mix, entity: null });
     const untracked = Math.max(0, consumption - trackedSum);
-    if (c.show_untracked && untracked > 0 && haveSources)
+    if (c.show_untracked && showOut(untracked) && haveSources)
       outputs.push({ key: "untracked", label: t(hass, "untracked"), value: untracked, color: mix, entity: null, dim: true });
-    if (batIn > 0)
+    if (showOut(batIn))
       outputs.push({ key: "battery_in", label: t(hass, "battery_charge"), value: batIn, color: col("battery_in"), entity: batEnt });
-    if (gridOut > 0)
+    if (showOut(gridOut))
       outputs.push({ key: "export", label: t(hass, "export"), value: gridOut, color: col("export"), entity: exportEnt });
 
     return { sources, outputs, consumption, mix };

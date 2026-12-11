@@ -53,6 +53,9 @@ min_value: 20       # items below 20 W are grouped into "Other"
 | `period` | `today` | Energy mode: `today`, `yesterday`, `this_week`, `this_month`, `this_year`, `energy_dashboard` (follows the energy date picker if one is on the same view) |
 | `unit` | `auto` | Power mode: `auto`, `W` or `kW` |
 | `decimals` | automatic | Number of decimals |
+| `hide_below` | `0` | Hide devices below this value (W in power mode, kWh in energy mode), e.g. devices in standby. Also hides "Other", "Untracked", export and battery charging when they are below it |
+| `thresholds` | — | Per-entity limits that override `hide_below`, e.g. `sensor.tv_power: 15` (YAML only) |
+| `exclude_entities` | — | Entities that are never shown |
 | `min_value` | `0` | Devices below this value (W or kWh) are grouped into "Other" |
 | `max_devices` | `0` | Max number of devices shown (0 = all). The rest go into "Other" |
 | `show_untracked` | `true` | Show "Untracked" (total consumption minus measured devices) |
@@ -77,6 +80,31 @@ Since HA 2025.12 power sensors can be set in the energy dashboard, and the card 
 For devices without a power sensor there, the card looks for a power sensor on the **same device** as the energy sensor.
 Anything it cannot find is counted as "Untracked". If the energy dashboard has no grid power sensor,
 set one with `grid_power_entity`.
+
+### Hiding devices in standby
+
+```yaml
+type: custom:ha-power-energy-flow
+mode: power
+hide_below: 5                 # hide everything below 5 W
+thresholds:                   # per-entity limits (power or energy entity id)
+  sensor.tv_power: 15
+  sensor.dehumidifier_garage_power: 30
+exclude_entities:
+  - sensor.router_power       # never shown
+```
+
+Hidden devices still count as measured, so their consumption is **not** moved into "Untracked".
+Use `min_value` instead if you want small items grouped into "Other".
+
+With a custom `devices` list you can also set `hide_below` per device:
+
+```yaml
+devices:
+  - entity: sensor.tv_power
+    name: TV
+    hide_below: 15
+```
 
 ### Custom device list
 
